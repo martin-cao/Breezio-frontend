@@ -217,6 +217,16 @@
               <a-form-item label="报警持续时间（秒）">
                 <a-input-number v-model:value="configForm.alarm_duration" :min="0" :max="600" :step="10" style="width: 100%" />
               </a-form-item>
+              <a-divider />
+              <a-form-item label="纬度">
+                <a-input-number v-model:value="configForm.weather_lat" :min="-90" :max="90" :step="0.0001" style="width: 100%" />
+              </a-form-item>
+              <a-form-item label="经度">
+                <a-input-number v-model:value="configForm.weather_lon" :min="-180" :max="180" :step="0.0001" style="width: 100%" />
+              </a-form-item>
+              <a-form-item label="地点名称">
+                <a-input v-model:value="configForm.weather_location" />
+              </a-form-item>
             </a-form>
             <a-space wrap>
               <a-button type="primary" :loading="savingConfig" @click="saveConfig">保存配置</a-button>
@@ -272,6 +282,9 @@ const configForm = reactive({
   delta_t: 2,
   cooldown_seconds: 120,
   alarm_duration: 120,
+  weather_lat: 31.2304,
+  weather_lon: 121.4737,
+  weather_location: "Shanghai",
 });
 
 const modeOptions = ["AUTO", "MANUAL"];
@@ -372,6 +385,7 @@ function applyConfig(payload: Record<string, unknown>) {
   const thresholds = (payload.thresholds as Record<string, unknown>) || {};
   const hysteresis = (payload.hysteresis as Record<string, unknown>) || {};
   const alarm = (payload.alarm as Record<string, unknown>) || {};
+  const weather = (payload.weather as Record<string, unknown>) || {};
 
   configForm.mode = (payload.mode as string) || configForm.mode;
   configForm.t_high = toNumber(thresholds.t_high, configForm.t_high);
@@ -380,6 +394,11 @@ function applyConfig(payload: Record<string, unknown>) {
   configForm.delta_t = toNumber(hysteresis.delta_t, configForm.delta_t);
   configForm.cooldown_seconds = toNumber(payload.cooldown_seconds, configForm.cooldown_seconds);
   configForm.alarm_duration = toNumber(alarm.duration_seconds, configForm.alarm_duration);
+  configForm.weather_lat = toNumber(weather.latitude, configForm.weather_lat);
+  configForm.weather_lon = toNumber(weather.longitude, configForm.weather_lon);
+  if (typeof weather.location === "string") {
+    configForm.weather_location = weather.location;
+  }
 }
 
 function toNumber(value: unknown, fallback: number) {
@@ -514,9 +533,15 @@ async function saveConfig() {
       alarm: {
         duration_seconds: configForm.alarm_duration,
       },
+      weather: {
+        latitude: configForm.weather_lat,
+        longitude: configForm.weather_lon,
+        location: configForm.weather_location,
+      },
     });
     message.success("配置已保存");
     await refreshConfig();
+    await refreshLatest();
   } catch (error) {
     message.error((error as Error).message);
   } finally {
