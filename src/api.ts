@@ -12,6 +12,7 @@ const API_BASE = (import.meta.env.VITE_API_BASE as string | undefined) ?? "";
 const UI_TOKEN = (import.meta.env.VITE_UI_TOKEN as string | undefined) ?? "";
 const WS_URL = (import.meta.env.VITE_WS_URL as string | undefined) ?? "";
 
+// Build an API URL using the configured base.
 function buildUrl(path: string) {
   if (!API_BASE) {
     return path;
@@ -19,6 +20,7 @@ function buildUrl(path: string) {
   return `${API_BASE}${path}`;
 }
 
+// Attach UI bearer token if configured.
 function authHeaders() {
   if (!UI_TOKEN) {
     return {};
@@ -26,6 +28,7 @@ function authHeaders() {
   return { Authorization: `Bearer ${UI_TOKEN}` };
 }
 
+// Wrapper around fetch with JSON parsing and error handling.
 async function apiFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
   const res = await fetch(buildUrl(path), {
     ...init,
@@ -48,10 +51,12 @@ async function apiFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
   return (await res.json()) as T;
 }
 
+// Fetch the latest state snapshot.
 export function getLatest() {
   return apiFetch<LatestResponse>("/api/latest");
 }
 
+// Fetch historical readings for a time range.
 export function getHistory(params: { nodeId?: string; from: string; to: string }) {
   const query = new URLSearchParams({
     from: params.from,
@@ -63,22 +68,27 @@ export function getHistory(params: { nodeId?: string; from: string; to: string }
   return apiFetch<HistoryResponse>(`/api/history?${query.toString()}`);
 }
 
+// Fetch alarm list.
 export function getAlarms() {
   return apiFetch<AlarmList>("/api/alarms");
 }
 
+// Acknowledge an alarm.
 export function ackAlarm(id: number) {
   return apiFetch(`/api/alarms/${id}/ack`, { method: "POST" });
 }
 
+// Clear an alarm.
 export function clearAlarm(id: number) {
   return apiFetch(`/api/alarms/${id}/clear`, { method: "POST" });
 }
 
+// Fetch configuration snapshot.
 export function getConfig() {
   return apiFetch<ConfigResponse>("/api/config");
 }
 
+// Update configuration payload.
 export function updateConfig(config: Record<string, unknown>) {
   return apiFetch<ConfigResponse>("/api/config", {
     method: "PUT",
@@ -86,6 +96,7 @@ export function updateConfig(config: Record<string, unknown>) {
   });
 }
 
+// Send a manual window control command.
 export function controlWindow(command: "open" | "close", reason?: string) {
   return apiFetch<ActionResponse>("/api/control/window", {
     method: "POST",
@@ -93,6 +104,7 @@ export function controlWindow(command: "open" | "close", reason?: string) {
   });
 }
 
+// Send a manual HVAC control command.
 export function controlHvac(
   target: "ac" | "heater",
   command: "on" | "off",
@@ -104,10 +116,12 @@ export function controlHvac(
   });
 }
 
+// Fetch gateway list.
 export function getGateways() {
   return apiFetch<GatewayList>("/api/gateways");
 }
 
+// Ensure WS URL contains token param when configured.
 function ensureTokenParam(url: string) {
   if (!UI_TOKEN) {
     return url;
@@ -119,6 +133,7 @@ function ensureTokenParam(url: string) {
   return `${url}${joiner}token=${encodeURIComponent(UI_TOKEN)}`;
 }
 
+// Derive WebSocket URL from API base or explicit config.
 function deriveWsUrl() {
   if (WS_URL) {
     return ensureTokenParam(WS_URL);
@@ -130,6 +145,7 @@ function deriveWsUrl() {
   return ensureTokenParam(`${wsBase}/ws`);
 }
 
+// Connect to WS with auto-reconnect and event callback.
 export function connectWs(
   onEvent: (event: WsEvent) => void,
   onStatus?: (connected: boolean) => void,

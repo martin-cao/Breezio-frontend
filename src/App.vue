@@ -338,6 +338,7 @@ let stopWs: (() => void) | null = null;
 let refreshTimer: number | null = null;
 let historyTimer: number | null = null;
 
+// Format ISO timestamps for display.
 function formatTime(value?: string | null) {
   if (!value) {
     return "-";
@@ -345,6 +346,7 @@ function formatTime(value?: string | null) {
   return new Date(value).toLocaleString();
 }
 
+// Normalize values so missing data renders as empty in Statistic.
 function statValue(value?: number | null) {
   if (value === null || value === undefined) {
     return null;
@@ -352,6 +354,7 @@ function statValue(value?: number | null) {
   return value;
 }
 
+// Build a lightweight SVG path for the history sparkline.
 function buildPath(values: Array<number | null | undefined>) {
   const width = 600;
   const height = 140;
@@ -381,6 +384,7 @@ function buildPath(values: Array<number | null | undefined>) {
     .join(" ");
 }
 
+// Apply config payload into the local form state.
 function applyConfig(payload: Record<string, unknown>) {
   const thresholds = (payload.thresholds as Record<string, unknown>) || {};
   const hysteresis = (payload.hysteresis as Record<string, unknown>) || {};
@@ -401,6 +405,7 @@ function applyConfig(payload: Record<string, unknown>) {
   }
 }
 
+// Safely parse numeric inputs from config payloads.
 function toNumber(value: unknown, fallback: number) {
   if (typeof value === "number" && !Number.isNaN(value)) {
     return value;
@@ -414,6 +419,7 @@ function toNumber(value: unknown, fallback: number) {
   return fallback;
 }
 
+// Fetch the latest state snapshot from the backend.
 async function refreshLatest() {
   try {
     const data = await getLatest();
@@ -424,6 +430,7 @@ async function refreshLatest() {
   }
 }
 
+// Fetch config and hydrate the settings form.
 async function refreshConfig() {
   try {
     const data = await getConfig();
@@ -436,6 +443,7 @@ async function refreshConfig() {
   }
 }
 
+// Refresh alarm list for the alarm center.
 async function refreshAlarms() {
   try {
     const data = await getAlarms();
@@ -445,6 +453,7 @@ async function refreshAlarms() {
   }
 }
 
+// Fetch history data based on the active time range.
 async function refreshHistory() {
   try {
     const now = new Date();
@@ -458,6 +467,7 @@ async function refreshHistory() {
   }
 }
 
+// Send a manual window command to the backend.
 async function sendWindowCommand(command: "open" | "close") {
   if (!manualEnabled.value) {
     message.warning("请先切换到 MANUAL 模式");
@@ -474,6 +484,7 @@ async function sendWindowCommand(command: "open" | "close") {
   }
 }
 
+// Toggle virtual HVAC device state via backend control.
 async function toggleHvac(target: "ac" | "heater", on: boolean) {
   try {
     controlBusy.value = true;
@@ -486,6 +497,7 @@ async function toggleHvac(target: "ac" | "heater", on: boolean) {
   }
 }
 
+// Acknowledge an alarm from the table.
 async function ackAlarmAction(record: Alarm) {
   try {
     await ackAlarm(record.id);
@@ -495,6 +507,7 @@ async function ackAlarmAction(record: Alarm) {
   }
 }
 
+// Clear an alarm from the table.
 async function clearAlarmAction(record: Alarm) {
   try {
     await clearAlarm(record.id);
@@ -504,6 +517,7 @@ async function clearAlarmAction(record: Alarm) {
   }
 }
 
+// Update AUTO/MANUAL mode in config.
 async function updateMode() {
   if (!modeReady.value) {
     return;
@@ -516,6 +530,7 @@ async function updateMode() {
   }
 }
 
+// Persist threshold + weather config to the backend.
 async function saveConfig() {
   try {
     savingConfig.value = true;
@@ -549,10 +564,12 @@ async function saveConfig() {
   }
 }
 
+// Reload config from backend, discarding local edits.
 function resetConfig() {
   refreshConfig();
 }
 
+// Handle real-time WS events and update UI state.
 function handleWsEvent(event: WsEvent) {
   if (event.event_type === "sensor_update") {
     const tsValue = event.data.ts as number | undefined;
